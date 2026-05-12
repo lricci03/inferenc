@@ -190,24 +190,10 @@ df_sub = df[mask].copy()
 competitor_bids = ['bot_tight_bid', 'bot_wide_bid', 'bot_skewed_bid', 'bot_noisy_bid', 'bot_fade_bid']
 df_sub['max_bot_bid'] = df_sub[competitor_bids].max(axis=1)
 
-# 3. Define the conditions for Bids
+
 total_instances = len(df_sub)
-'''
-# Adverse Selection: Paying more than the asset is actually worth
-is_adverse_bid = df_sub['mm_bid'] > df_sub['true_value']
 
-# Not the leader: Someone else had a higher (more aggressive) bid
-is_not_highest_bid = df_sub['mm_bid'] < df_sub['max_bot_bid']
-
-# 4. Calculate counts
-count_total = total_instances
-count_adverse_buy = is_adverse_bid.sum()
-# "Bullets dodged": You were overpriced, but someone else was even more overpriced
-count_adverse_not_leader = (is_adverse_bid & is_not_highest_bid).sum()
-'''
 print(f"Total instances in signal range: {total_instances}")
-#print(f"Instances where MM Bid > True Price (Adverse Buy): {count_adverse_buy}")
-#print(f"Instances where MM was too high BUT not the highest: {count_adverse_not_leader}")
 print(f"The mean gap tight_bot - signal is: {(df['bot_tight_bid'] - df['mm_signal']).mean()}")
 print(f"The variation in the gap tight_bot - signal is: {(df['bot_tight_bid'] - df['mm_signal']).std()}")
 
@@ -249,9 +235,11 @@ df_sub = df[mask].copy()
 competitors = ['bot_tight_bid', 'bot_wide_bid', 'bot_skewed_bid', 'bot_noisy_bid', 'bot_fade_bid']
 df_sub['best_bot_bid'] = df_sub[competitors].max(axis=1)
 
-# 3. Apply New Strategy: interpolating beween bid(100)=0, bid(150)=150-new_offset:
+# 3. Apply New Strategy: interpolating beween bid(100)=30, bid(150)=150-new_offset:
 new_offset = 140
 df_sub['alt_bid'] = (df_sub['mm_signal']*(120-new_offset)/50) - 210 + 2*new_offset
+# Alternative: interpolating beween bid(100)=0, bid(150)=150-new_offset:
+#df_sub['alt_bid'] = (df_sub['mm_signal']*(150-new_offset)/50) - 300 + 2*new_offset
 
 # 4. Check Price Priority: Do we still have the highest price?
 df_sub['still_wins'] = df_sub['alt_bid'] >= df_sub['best_bot_bid']

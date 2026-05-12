@@ -170,3 +170,91 @@ Therefore we decide for Bid(100) = 0 and Bid(150) = 30.
 ### Strategy for 100 < signal <=150
 - Ask(100) = 250.
 - Bid (100) = 0, Bid(150) = 30.
+
+
+## General Analysis
+We can not analyze all the ranges 0, 0-50, 50-100, ... separately.
+
+
+### Strategy 0
+For each interval $i$ in $(0,50], (50,100], ...$ we iterate over all fixed offsets $o$ to find the value of $o$ that maximizes pnl(signal + $o$) and set bid/ask(end of interval) = $o$.
+
+A first implementation of the strategy is in *first_optimization.py*.
+
+### Strategy 1: sequential optimization
+
+1. Find the best bid/ask when signal =0.
+2. Find the bid/ask for signal = 50 that gives the maximal PnL when we set bid/ask for signals in (0,50] as linear interpolation.
+3. Continue with bid/ask for signal = 100, etc.
+
+The best bid/ask for signal =0 are given above, found in *general_analysis.py*.
+
+We illustrate how to work for the range $(0,50]$, and the other ranges are analogous.
+
+Let $bid(0)$ be given by the previous step and $y=bid(50)$.\
+Let $b(y)(s)$ be the linear function in $s$ with $b(y)(0) = bid(0)$ and $b(y)(50)=y$.\
+Let $pnl(y)$ be the function that computes the PnL obtained by bidding according to $b(y)$.\
+We maximize $pnl(y)$ over $y$ (which is the same as minimizing $-pnl(y)$).
+
+To maximize, we use scipy's function minimize, which requires an initial value from which to start the search for the optimal value. We use the value obtained above. 
+
+A manual implementation of this strategy is in *first_optimization.py*, while an algorithmic one is in *final_optimization.py*.
+
+### Strategy 2: full spline optimization
+
+Same as above, but finding the best values for bid/ask for all signals 0,50,100,..., 1000 at the same time, not sequentially. 
+
+Implementation of this strategy is in *final_optimization.py*.
+
+### Comparison and results
+All three strategies are implemented and compared in *final_optimization.py*.
+
+**The results**
+```
+signal,bid_initial,bid_global,bid_sequential,ask_initial,ask_global,ask_sequential
+0,0,3,0,96,99,96
+50,12,15,6,262,265,262
+100,24,27,25,218,221,218
+150,46,49,52,254,257,254
+200,90,93,75,350,353,350
+250,126,129,122,378,381,378
+300,200,203,198,404,407,404
+350,248,251,248,544,547,544
+400,288,291,288,552,555,552
+450,322,325,322,574,577,574
+500,388,391,388,616,619,616
+550,400,403,400,712,715,712
+600,498,501,498,706,709,706
+650,556,559,556,732,735,732
+700,598,601,598,816,819,816
+750,652,655,652,854,857,854
+800,650,653,650,974,977,974
+850,720,723,720,962,965,962
+900,782,785,782,1020,1023,1020
+950,822,825,822,1028,1031,1028
+1000,874,877,874,1096,1099,1096
+```
+The best result is obtained with **Strategy 1**.
+| signal | bid | ask |
+| - | - | -|
+0 | 0 | 96
+50 | 6 | 262
+100 | 25 | 218
+150 | 52 | 254
+200 | 75 | 350
+250 | 122 | 378
+300 | 198 | 404
+350 | 248 | 544
+400 | 288 | 552
+450 | 322 | 574
+500 | 388 | 616
+550 | 400 | 712
+600 | 498 | 706
+650 | 556 | 732
+700 | 598 | 816
+750 | 652 | 854
+800 | 650 | 974
+850 | 720 | 962
+900 | 782 | 1020
+950 | 822 | 1028
+1000 | 874 | 1096
